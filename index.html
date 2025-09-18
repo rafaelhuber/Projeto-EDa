@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Roteirizador de Endereços Inteligente</title>
+
+    <!-- Leaflet CSS -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      }
+
+      header {
+        background: linear-gradient(90deg, #4b6cb7 0%, #182848 100%);
+        color: white;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      }
+
+      h1 {
+        font-size: 2.2rem;
+        margin-bottom: 8px;
+      }
+
+      .subtitle {
+        font-size: 1.1rem;
+        opacity: 0.9;
+        max-width: 800px;
+        margin: 0 auto;
+      }
+
+      .container {
+        display: flex;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      .sidebar {
+        width: 400px;
+        background-color: white;
+        padding: 25px;
+        overflow-y: auto;
+        box-shadow: 2px 0 15px rgba(0, 0, 0, 0.1);
+        z-index: 1000;
+      }
+
+      .map-container {
+        flex: 1;
+        position: relative;
+        overflow: hidden;
+      }
+
+      #map {
+        width: 100%;
+        height: 100%;
+      }
+
+      .controls {
+        margin-bottom: 25px;
+      }
+
+      .input-group {
+        margin-bottom: 15px;
+      }
+
+      .input-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #2c3e50;
+      }
+
+      input[type="text"] {
+        width: 100%;
+        padding: 14px;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        font-size: 16px;
+        transition: border-color 0.3s;
+      }
+
+      input[type="text"]:focus {
+        border-color: #4b6cb7;
+        outline: none;
+      }
+
+      .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 20px;
+      }
+
+      button {
+        padding: 14px 20px;
+        background: linear-gradient(90deg, #4b6cb7 0%, #182848 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: transform 0.2s, box-shadow 0.2s;
+        flex: 1;
+        min-width: 120px;
+      }
+
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+      }
+
+      button#clearBtn {
+        background: linear-gradient(90deg, #ff5e62 0%, #ff9966 100%);
+      }
+
+      .route-info {
+        margin-top: 25px;
+        padding: 20px;
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        border-left: 5px solid #4b6cb7;
+      }
+
+      .route-info h3 {
+        color: #2c3e50;
+        margin-bottom: 15px;
+      }
+
+      .route-steps {
+        max-height: 300px;
+        overflow-y: auto;
+      }
+
+      .step {
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+        font-size: 14px;
+      }
+
+      .step:last-child {
+        border-bottom: none;
+      }
+
+      .instructions {
+        margin-top: 25px;
+        padding: 20px;
+        background: linear-gradient(135deg, #e8f4f8 0%, #b3d9ff 100%);
+        border-radius: 8px;
+        border-left: 5px solid #3498db;
+      }
+
+      .instructions h3 {
+        color: #2c3e50;
+        margin-bottom: 15px;
+      }
+
+      .instructions ul {
+        padding-left: 20px;
+      }
+
+      .instructions li {
+        margin-bottom: 10px;
+        line-height: 1.5;
+      }
+
+      .marker-label {
+        background: white;
+        border-radius: 4px;
+        padding: 4px 8px;
+        font-weight: bold;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        border: 1px solid #ccc;
+      }
+
+      .error-message {
+        color: #e74c3c;
+        padding: 10px;
+        background-color: #ffeaea;
+        border-radius: 5px;
+        margin-top: 10px;
+        display: none;
+      }
+
+      @media (max-width: 992px) {
+        .container {
+          flex-direction: column;
+        }
+
+        .sidebar {
+          width: 100%;
+          max-height: 45vh;
+        }
+      }
+
+      .loading {
+        display: none;
+        text-align: center;
+        padding: 20px;
+        color: #4b6cb7;
+        font-weight: bold;
+      }
+
+      .loading.spinner {
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #4b6cb7;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 15px;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Roteirizador de Endereços Inteligente</h1>
+      <p class="subtitle">
+        Digite três endereços e veja a rota mais eficiente entre eles, calculada
+        através do algoritmo do caixeiro viajante
+      </p>
+    </header>
+
+    <div class="container">
+      <div class="sidebar">
+        <div class="controls">
+          <div class="input-group">
+            <label for="address1">Endereço 1:</label>
+            <input
+              type="text"
+              id="address1"
+              placeholder="Ex: Rua Guaianã, 580 - Cachoeirinha, RS"
+            />
+          </div>
+
+          <div class="input-group">
+            <label for="address2">Endereço 2:</label>
+            <input
+              type="text"
+              id="address2"
+              placeholder="Ex: Francisco Trein, 596 - Porto Alegre, RS"
+            />
+          </div>
+
+          <div class="input-group">
+            <label for="address3">Endereço 3:</label>
+            <input
+              type="text"
+              id="address3"
+              placeholder="Ex: Domingos Rubbo, 20 - Porto Alegre, RS"
+            />
+          </div>
+
+          <div class="buttons">
+            <button id="calculateBtn">Calcular Rota</button>
+            <button id="clearBtn">Limpar Tudo</button>
+          </div>
+
+          <div id="errorMessage" class="error-message">
+            Erro ao processar endereço. Verifique se os endereços estão
+            completos e tente novamente.
+          </div>
+        </div>
+
+        <div class="loading">
+          <div class="spinner"></div>
+          <p>Calculando melhor rota...</p>
+        </div>
+
+        <div class="route-info">
+          <h3>Detalhes da Rota</h3>
+          <div id="routeDetails" class="route-steps">
+            <p>Informações da rota aparecerão aqui</p>
+          </div>
+        </div>
+
+        <div class="instructions">
+          <h3>Como usar:</h3>
+          <ul>
+            <li>Digite três endereços completos nos campos acima</li>
+            <li>Inclua número, cidade e estado para melhor precisão</li>
+            <li>
+              Clique em "Calcular Rota" para encontrar o caminho mais eficiente
+            </li>
+            <li>O sistema calculará a melhor ordem para visitar os locais</li>
+            <li>Use "Limpar Tudo" para reiniciar</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="map-container">
+        <div id="map"></div>
+      </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+      // Inicialização do mapa
+      const map = L.map("map").setView([-30.0331, -51.23], 11); // Centro em Porto Alegre
+
+      // Adicionar camada do mapa
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      }).addTo(map);
+
+      // Elementos da UI
+      const address1Input = document.getElementById("address1");
+      const address2Input = document.getElementById("address2");
+      const address3Input = document.getElementById("address3");
+      const calculateBtn = document.getElementById("calculateBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const routeDetails = document.getElementById("routeDetails");
+      const loadingElement = document.querySelector(".loading");
+      const errorMessage = document.getElementById("errorMessage");
+
+      // Variáveis para armazenar marcadores e rotas
+      let markers = [];
+      let routes = [];
+
+      // Event Listeners
+      calculateBtn.addEventListener("click", calculateRoute);
+      clearBtn.addEventListener("click", clearMap);
+
+      // Preencher com os endereços fornecidos
+      address1Input.value =
+        "R. Silvério Manoel da Silva, 160 - Cachoeirinha, rs";
+      address2Input.value = "Francisco Trein, 596 - Porto Alegre, rs";
+      address3Input.value = "Rua Domingos Rubbo 20 - Porto Alegre, rs";
+
+      // Função para calcular a rota
+      async function calculateRoute() {
+        const addresses = [
+          address1Input.value.trim(),
+          address2Input.value.trim(),
+          address3Input.value.trim(),
+        ];
+
+        // Validar endereços
+        if (addresses.some((addr) => addr === "")) {
+          showError("Por favor, preencha todos os endereços.");
+          return;
+        }
+
+        // Esconder mensagem de erro anterior
+        hideError();
+
+        // Mostrar loading
+        loadingElement.style.display = "block";
+        routeDetails.innerHTML = "";
+
+        try {
+          // Obter coordenadas para todos os endereços
+          const coordinates = [];
+          for (const address of addresses) {
+            const coord = await geocodeAddress(address);
+            if (!coord) {
+              throw new Error(
+                `Não foi possível encontrar o endereço: ${address}`
+              );
+            }
+            coordinates.push(coord);
+          }
+
+          // Limpar marcadores anteriores
+          clearMarkers();
+
+          // Adicionar marcadores para cada localização
+          coordinates.forEach((coord, index) => {
+            const marker = L.marker([coord.lat, coord.lon])
+              .addTo(map)
+              .bindPopup(`<b>${addresses[index]}</b>`);
+
+            // Adicionar rótulo numérico
+            marker.bindTooltip(`Ponto ${index + 1}`, {
+              permanent: false,
+              direction: "top",
+            });
+
+            markers.push(marker);
+          });
+
+          // Calcular a melhor ordem de visita usando uma versão simplificada do problema do caixeiro viajante
+          const bestOrder = findBestOrder(coordinates);
+
+          // Exibir a ordem ótima
+          routeDetails.innerHTML =
+            "<p><strong>Melhor ordem de visita:</strong></p>";
+
+          bestOrder.order.forEach((idx, i) => {
+            routeDetails.innerHTML += `<div class="step">${i + 1}. ${
+              addresses[idx]
+            } <br><small>${bestOrder.distances[i]}</small></div>`;
+          });
+
+          routeDetails.innerHTML += `<div class="step"><strong>Distância total: ${bestOrder.totalDistance}</strong></div>`;
+
+          // Desenhar as rotas
+          await drawRoutes(coordinates, bestOrder.order);
+
+          // Ajustar a visualização do mapa para mostrar todos os marcadores
+          const group = new L.featureGroup(markers);
+          map.fitBounds(group.getBounds().pad(0.1));
+        } catch (error) {
+          console.error("Erro ao calcular rota:", error);
+          showError(
+            error.message ||
+              "Erro ao calcular a rota. Verifique os endereços e tente novamente."
+          );
+        } finally {
+          // Esconder loading
+          loadingElement.style.display = "none";
+        }
+      }
+
+      // Função para geocodificar um endereço (transformar em coordenadas)
+      async function geocodeAddress(address) {
+        try {
+          // Primeiro tentamos uma busca mais específica
+          let response = await fetch(
+            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+              address + ", Brasil"
+            )}&limit=1&countrycodes=br`
+          );
+          let data = await response.json();
+
+          // Se não encontrou, tentamos uma busca mais genérica sem o país
+          if (data.length === 0) {
+            response = await fetch(
+              `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+                address
+              )}&limit=1`
+            );
+            data = await response.json();
+          }
+
+          if (data.length === 0) {
+            console.error("Endereço não encontrado:", address);
+            return null;
+          }
+
+          return {
+            lat: parseFloat(data[0].lat),
+            lon: parseFloat(data[0].lon),
+            display_name: data[0].display_name,
+          };
+        } catch (error) {
+          console.error("Erro no geocoding:", error, "para endereço:", address);
+          return null;
+        }
+      }
+
+      // Função para encontrar a melhor ordem de visita (algoritmo do caixeiro viajante simplificado)
+      function findBestOrder(coordinates) {
+        // Calcular matriz de distâncias
+        const distances = [];
+        for (let i = 0; i < coordinates.length; i++) {
+          distances[i] = [];
+          for (let j = 0; j < coordinates.length; j++) {
+            if (i === j) {
+              distances[i][j] = 0;
+            } else {
+              distances[i][j] = calculateDistance(
+                coordinates[i].lat,
+                coordinates[i].lon,
+                coordinates[j].lat,
+                coordinates[j].lon
+              );
+            }
+          }
+        }
+
+        // Para 3 pontos, testar todas as permutações (apenas 6 possibilidades)
+        const permutations = [
+          [0, 1, 2],
+          [0, 2, 1],
+          [1, 0, 2],
+          [1, 2, 0],
+          [2, 0, 1],
+          [2, 1, 0],
+        ];
+
+        let bestOrder = null;
+        let minDistance = Infinity;
+
+        for (const order of permutations) {
+          let total = 0;
+          for (let i = 0; i < order.length - 1; i++) {
+            total += distances[order[i]][order[i + 1]];
+          }
+
+          if (total < minDistance) {
+            minDistance = total;
+            bestOrder = order;
+          }
+        }
+
+        // Calcular distâncias individuais para exibição
+        const individualDistances = [];
+        for (let i = 0; i < bestOrder.length - 1; i++) {
+          individualDistances.push(
+            formatDistance(distances[bestOrder[i]][bestOrder[i + 1]])
+          );
+        }
+
+        return {
+          order: bestOrder,
+          totalDistance: formatDistance(minDistance),
+          distances: individualDistances,
+        };
+      }
+
+      // Função para calcular distância entre dois pontos (fórmula de Haversine)
+      function calculateDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371; // Raio da Terra em km
+        const dLat = deg2rad(lat2 - lat1);
+        const dLon = deg2rad(lon2 - lon1);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(deg2rad(lat1)) *
+            Math.cos(deg2rad(lat2)) *
+            Math.sin(dLon / 2) *
+            Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c; // Distância em km
+      }
+
+      function deg2rad(deg) {
+        return deg * (Math.PI / 180);
+      }
+
+      // Formatar distância para exibição
+      function formatDistance(distance) {
+        if (distance < 1) {
+          return Math.round(distance * 1000) + " m";
+        } else {
+          return distance.toFixed(1) + " km";
+        }
+      }
+
+      // Função para desenhar as rotas no mapa
+      async function drawRoutes(coordinates, order) {
+        // Limpar rotas anteriores
+        clearRoutes();
+
+        // Cores para as rotas
+        const routeColors = ["#4b6cb7", "#e74c3c", "#2ecc71"];
+
+        // Desenhar rotas entre os pontos na ordem especificada
+        for (let i = 0; i < order.length - 1; i++) {
+          const fromIndex = order[i];
+          const toIndex = order[i + 1];
+
+          try {
+            const response = await fetch(
+              `https://router.project-osrm.org/route/v1/driving/${coordinates[fromIndex].lon},${coordinates[fromIndex].lat};${coordinates[toIndex].lon},${coordinates[toIndex].lat}?overview=full&geometries=geojson`
+            );
+            const data = await response.json();
+
+            if (data.routes && data.routes.length > 0) {
+              const route = data.routes[0];
+              const routeGeometry = L.geoJSON(route.geometry, {
+                style: {
+                  color: routeColors[i],
+                  weight: 5,
+                  opacity: 0.7,
+                },
+              }).addTo(map);
+
+              routes.push(routeGeometry);
+            }
+          } catch (error) {
+            console.error("Erro ao obter rota:", error);
+
+            // Desenhar uma linha reta como fallback
+            const fallbackLine = L.polyline(
+              [
+                [coordinates[fromIndex].lat, coordinates[fromIndex].lon],
+                [coordinates[toIndex].lat, coordinates[toIndex].lon],
+              ],
+              {
+                color: routeColors[i],
+                weight: 3,
+                opacity: 0.7,
+                dashArray: "5, 10",
+              }
+            ).addTo(map);
+
+            routes.push(fallbackLine);
+          }
+        }
+      }
+
+      // Função para limpar o mapa
+      function clearMap() {
+        clearMarkers();
+        clearRoutes();
+        routeDetails.innerHTML = "<p>Informações da rota aparecerão aqui</p>";
+        hideError();
+      }
+
+      // Função para remover marcadores
+      function clearMarkers() {
+        markers.forEach((marker) => map.removeLayer(marker));
+        markers = [];
+      }
+
+      // Função para remover rotas
+      function clearRoutes() {
+        routes.forEach((route) => map.removeLayer(route));
+        routes = [];
+      }
+
+      // Funções para mostrar/ocultar mensagens de erro
+      function showError(message) {
+        errorMessage.textContent = message;
+        errorMessage.style.display = "block";
+      }
+
+      function hideError() {
+        errorMessage.style.display = "none";
+      }
+    </script>
+  </body>
+</html>
